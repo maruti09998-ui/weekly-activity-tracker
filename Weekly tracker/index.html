@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Focus Dashboard</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+
+.activity-edit{
+  margin-top:10px;
+  font-size:11px;
+  color:#555;
+  display:flex;
+  gap:8px;
+  align-items:center;
+}
+
+.activity-edit input[type="number"],
+.activity-edit input[type="text"]{
+  padding:3px 6px;
+  font-size:11px;
+  border-radius:6px;
+  border:1px solid #ccc;
+}
+
+.activity-edit button{
+  padding:4px 10px;
+  font-size:11px;
+  border-radius:999px;
+  border:none;
+  background:#6abf4b;
+  color:#fff;
+  cursor:pointer;
+}
+
+body.dark .activity-edit{
+  color:#ddd;
+}
+
+body.dark .activity-edit input[type="number"],
+body.dark .activity-edit input[type="text"]{
+  background:#1d1d1d;
+  border-color:#444;
+  color:#eee;
+}
+
+body.dark .activity-edit button{
+  background:#3ca34a;
+}
+
+
+/* base body */
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:#111;
+  padding:20px;
+  display:flex;
+  justify-content:center;
+  transition:background 0.25s ease,color 0.25s ease;
+  color:#000;
+}
+
+/* dark theme overrides */
+body.dark{
+  background:#050505;
+  color:#f5f5f5;
+}
+
+body.dark .app{
+  background:#151515;
+}
+
+body.dark .card,
+body.dark .day-card{
+  background:#1e1e1e;
+  border-color:#333;
+}
+
+/* normal app styles */
+.app{
+  background:#fff;
+  max-width:1100px;
+  width:100%;
+  border-radius:18px;
+  box-shadow:0 14px 35px rgba(0,0,0,0.25);
+  padding:18px 20px 24px;
+}
+
+  .top-row{
+    display:grid;
+    grid-template-columns:2fr 2fr;
+    gap:14px;
+    margin-bottom:14px;
+  }
+  .card{
+    border-radius:12px;
+    border:1px solid #e3e3e3;
+    padding:10px 12px 12px;
+  }
+  .card-header{
+    background:#6abf4b;
+    color:#fff;
+    border-radius:8px;
+    padding:4px 8px;
+    font-size:12px;
+    font-weight:600;
+    margin-bottom:8px;
+  }
+  .overall-chart{
+    height:250px;
+    display:flex;
+    align-items:flex-end;
+    gap:6px;
+  }
+  .bar{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    font-size:10px;
+    color:#555;
+  }
+  .bar-rect{
+    width:16px;
+    height: 160px;
+    border-radius:6px 6px 0 0;
+    background:#cfe9c4;
+    overflow:hidden;
+    position:relative;
+  }
+  .bar-fill{
+    position:absolute;
+    left:0;
+    bottom:0;
+    width:100%;
+    background:#6abf4b;
+    height:0%;
+    transition:height .25s ease;
+  }
+  .bar-label{margin-top:2px}
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:11px;
+  }
+  th,td{
+    border:1px solid #e3e3e3;
+    padding:4px 6px;
+    text-align:center;
+  }
+  th{
+    background:#f4f4f4;
+    font-weight:600;
+  }
+  th.habit-col,td.habit-col{
+    text-align:left;
+    width:150px;
+  }
+  .checkbox{
+    width:14px;
+    height:14px;
+    accent-color:#6abf4b;
+    cursor:pointer;
+  }
+
+  .bottom-row{
+    display:grid;
+    grid-template-columns:repeat(7,1fr);
+    gap:8px;
+    margin-top:14px;
+  }
+  .day-card{
+    border-radius:12px;
+    border:1px solid #e3e3e3;
+    padding:8px 8px 10px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .day-header{
+    background:#6abf4b;
+    color:#fff;
+    font-size:11px;
+    padding:2px 6px;
+    border-radius:999px;
+    margin-bottom:6px;
+  }
+  .circle-wrap{
+    position:relative;
+    width:70px;
+    height:70px;
+    border-radius:50%;
+    background:conic-gradient(#e6f4e1 0deg, #e6f4e1 360deg);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:4px;
+  }
+  .circle-inner{
+  width:52px;
+  height:52px;
+  border-radius:50%;
+  background:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:22px;  
+  font-weight:600;
+  color:#6abf4b;
+}
+
+  .day-task-count{
+    font-size:10px;
+    color:#777;
+  }
+  .week-summary{
+    margin-top:10px;
+    font-size:12px;
+    color:#555;
+  }
+  .week-summary span{font-weight:600;color:#6abf4b;}
+  /* dark mode overrides – add at the end of <style> */
+body.dark{
+  background:#050505;
+  color:#f5f5f5;
+}
+
+body.dark .app{
+  background:#151515;
+}
+
+body.dark .card,
+body.dark .day-card{
+  background:#1e1e1e;
+  border-color:#333;
+}
+
+body.dark th{
+  background:#262626;
+  color:#f5f5f5;
+}
+
+body.dark td{
+  background:#1e1e1e;
+  color:#f5f5f5;
+}
+
+body.dark .card-header,
+body.dark .day-header{
+  color:#ffffff;
+}
+
+body.dark .week-summary{
+  color:#e5e5e5;
+}
+
+.app-topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:6px;
+  font-size:13px;
+  color:#ddd;
+}
+
+/* container aligned to the right */
+.theme-switch{
+  position:relative;
+  display:inline-block;
+  width:38px;
+  height:20px;
+}
+
+.theme-switch input{
+  opacity:0;
+  width:0;
+  height:0;
+}
+
+.slider{
+  position:absolute;
+  cursor:pointer;
+  top:0; left:0; right:0; bottom:0;
+  background-color:#ccc;
+  border-radius:999px;
+  transition:.2s;
+}
+
+.slider:before{
+  position:absolute;
+  content:"";
+  height:14px;
+  width:14px;
+  left:3px;
+  bottom:3px;
+  background-color:white;
+  border-radius:50%;
+  transition:.2s;
+}
+
+.theme-switch input:checked + .slider{
+  background-color:#6abf4b;
+}
+
+.theme-switch input:checked + .slider:before{
+  transform:translateX(16px);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+
+  body{
+    padding:8px;
+  }
+
+  .app{
+    padding:12px 10px 16px;
+    border-radius:12px;
+  }
+
+  .top-row{
+    grid-template-columns:1fr;   /* stack cards */
+    gap:10px;
+  }
+
+  .overall-chart{
+    height:180px;
+  }
+
+  .bottom-row{
+    grid-template-columns:repeat(2,1fr); /* 2 day cards per row */
+    gap:8px;
+  }
+
+  .day-card{
+    padding:6px 4px 8px;
+  }
+
+  .circle-wrap{
+    width:60px;
+    height:60px;
+  }
+
+  .circle-inner{
+    width:46px;
+    height:46px;
+    font-size:18px;  /* emoji/text still clear */
+  }
+
+  table{
+    font-size:10px;
+  }
+
+  th,td{
+    padding:3px 2px;
+  }
+
+  .activity-edit{
+    flex-direction:column;
+    align-items:flex-start;
+  }
+
+  .app-topbar{
+    font-size:12px;
+  }
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-topbar">
+    <span class="app-title">Weekly Focus Dashboard</span>
+    <label class="theme-switch">
+      <input type="checkbox" id="themeToggle">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="top-row">
+    <!-- Overall progress -->
+    <div class="card">
+      <div class="card-header">Overall Progress</div>
+      <div class="overall-chart" id="overallBars"></div>
+    </div>
+
+    <!-- Habit matrix -->
+    <div class="card">
+      <div class="card-header">Habit Tracker</div>
+      <table id="habitTable"></table>
+    </div>
+  </div>
+
+  <!-- Day cards -->
+  <div class="bottom-row" id="dayCards"></div>
+
+  <div class="week-summary">
+    Weekly completion: <span id="weekPercent">0%</span>  
+    ( <span id="checkedCount">0</span> of <span id="totalCount">0</span> checks )
+  </div>
+
+  <!-- activity rename controls go here -->
+  <div class="activity-edit">
+  <label>
+    Row:
+    <input type="number" id="actIndex" min="1" max="10" value="1">
+  </label>
+  <label>
+    New name:
+    <input type="text" id="actName" placeholder="Enter activity name">
+  </label>
+  <button id="actApply">Update</button>
+</div> <!-- end of .app -->
+</div>
+
+<script>
+  const habits = [
+    "Activity-1",
+    "Activity-2",
+    "Activity-3",
+    "Activity-4",
+    "Activity-5",
+    "Activity-6",
+    "Activity-7",
+    "Activity-8",
+    "Activity-9",
+    "Activity-10"
+  ];
+  const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+
+  const habitTable = document.getElementById("habitTable");
+  const overallBars = document.getElementById("overallBars");
+  const dayCards = document.getElementById("dayCards");
+  const weekPercentEl = document.getElementById("weekPercent");
+  const checkedCountEl = document.getElementById("checkedCount");
+  const totalCountEl = document.getElementById("totalCount");
+
+  // Build habit table
+  function buildHabitTable(){
+    const thead = document.createElement("thead");
+    const hr = document.createElement("tr");
+    const thHabit = document.createElement("th");
+    thHabit.className = "habit-col";
+    thHabit.textContent = "Habit";
+    hr.appendChild(thHabit);
+    days.forEach(d=>{
+      const th = document.createElement("th");
+      th.textContent = d;
+      hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    habitTable.appendChild(thead);
+
+    const tbody = document.createElement("tbody");
+    habits.forEach((h,ri)=>{
+      const tr = document.createElement("tr");
+      const tdH = document.createElement("td");
+      tdH.className = "habit-col";
+      tdH.textContent = h;
+      tr.appendChild(tdH);
+      days.forEach((d,ci)=>{
+        const td = document.createElement("td");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "checkbox";
+        cb.dataset.habit = ri;
+        cb.dataset.day = ci;
+        cb.addEventListener("change",updateAll);
+        td.appendChild(cb);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    habitTable.appendChild(tbody);
+  }
+
+  
+
+  // Build overall bars (one per day)
+  function buildOverallBars(){
+    days.forEach((d,idx)=>{
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      bar.innerHTML = `
+        <div class="bar-rect" style="height:200px">
+          <div class="bar-fill" id="barFill-${idx}"></div>
+        </div>
+        <div class="bar-label">${d}</div>
+      `;
+      overallBars.appendChild(bar);
+    });
+  }
+
+  // Build day cards (circles)
+  function buildDayCards(){
+    days.forEach((d,idx)=>{
+      const card = document.createElement("div");
+      card.className = "day-card";
+      card.innerHTML = `
+        <div class="day-header">${d}</div>
+        <div class="circle-wrap" id="circle-${idx}">
+          <div class="circle-inner" id="circleText-${idx}">0%</div>
+        </div>
+        <div class="day-task-count" id="dayText-${idx}">0 / ${habits.length} habits</div>
+      `;
+      dayCards.appendChild(card);
+    });
+  }
+
+ function updateAll(){
+  const checkboxes = Array.from(document.querySelectorAll(".checkbox"));
+  const totalCells = checkboxes.length;
+  const checkedCells = checkboxes.filter(c=>c.checked).length;
+  totalCountEl.textContent = totalCells;
+  checkedCountEl.textContent = checkedCells;
+
+  // per-day stats
+  days.forEach((d,dayIdx)=>{
+    const perDayChecks = checkboxes.filter(c => parseInt(c.dataset.day) === dayIdx);
+    const done = perDayChecks.filter(c => c.checked).length;
+    const percent = habits.length ? Math.round(done / habits.length * 100) : 0;
+
+    // bar height
+    const barFill = document.getElementById(`barFill-${dayIdx}`);
+    if (barFill) barFill.style.height = percent + "%";
+
+    // circle progress (conic-gradient)
+    const circle = document.getElementById(`circle-${dayIdx}`);
+    const circleText = document.getElementById(`circleText-${dayIdx}`);
+    const dayText = document.getElementById(`dayText-${dayIdx}`);
+
+    if (circle) {
+      circle.style.background =
+        `conic-gradient(#6abf4b 0deg ${3.6*percent}deg, #e6f4e1 ${3.6*percent}deg 360deg)`;
+    }
+
+    if (circleText) {
+      // if all habits for that day are completed, show emoji
+      if (done === habits.length && habits.length > 0) {
+        circleText.textContent = "😊";
+      } else {
+        circleText.textContent = percent + "%";
+      }
+    }
+
+    if (dayText) {
+      dayText.textContent = `${done} / ${habits.length} habits`;
+    }
+  });
+
+  // overall week percent
+  const weekPercent = totalCells ? Math.round(checkedCells / totalCells * 100) : 0;
+  weekPercentEl.textContent = weekPercent + "%";
+}
+
+  buildHabitTable();
+  buildOverallBars();
+  buildDayCards();
+  updateAll();
+
+  // 1) definitions and functions (buildHabitTable, buildOverallBars, buildDayCards, updateAll)
+
+// 3) theme toggle code
+const themeToggle = document.getElementById("themeToggle");
+themeToggle.addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  const isDark = document.body.classList.contains("dark");
+});
+
+// 4) activity rename code  >>> ADD HERE <<<
+const actIndexInput = document.getElementById("actIndex");
+const actNameInput  = document.getElementById("actName");
+const actApplyBtn   = document.getElementById("actApply");
+
+actApplyBtn.addEventListener("click", () => {
+  const idx = parseInt(actIndexInput.value, 10) - 1;
+  const newName = actNameInput.value.trim();
+  if (isNaN(idx) || idx < 0 || idx >= habits.length || !newName) return;
+
+  habits[idx] = newName;
+
+  const row = habitTable.querySelectorAll("tbody tr")[idx];
+  if (row) {
+    const labelCell = row.querySelector("td.habit-col");
+    if (labelCell) labelCell.textContent = newName;
+  }
+
+  actNameInput.value = "";
+});
+
+</script>
+</body>
+</html>
+
+
